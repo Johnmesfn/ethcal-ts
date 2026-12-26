@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ethcal-ts Playground</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .subtitle { color: var(--muted); margin: 0 0 1.75rem; font-size: 0.95rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h2 {
+      margin: 0 0 0.85rem;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+    input, select, button {
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.65rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    .row { display: flex; gap: 0.5rem; align-items: end; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 72px; }
+    .btn {
+      flex: 0 0 auto;
+      cursor: pointer;
+      background: var(--accent-dim);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 500;
+    }
+    .btn:hover { background: var(--accent); color: var(--bg); }
+    .output {
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .output .primary { font-size: 1.25rem; font-weight: 600; }
+    .output .secondary { color: var(--muted); font-size: 0.9rem; margin-top: 0.15rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 0.82rem; }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: var(--accent-dim);
+      color: var(--accent);
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ethcal-ts Playground</h1>
+    <p class="subtitle">Live browser test powered directly by <code>./dist/index.js</code>.</p>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Gregorian → Ethiopian</h2>
+        <div class="row">
+          <div>
+            <label for="greg-input">Gregorian Date</label>
+            <input id="greg-input" type="date" style="width: 100%" />
+          </div>
+          <button id="today-btn" class="btn" type="button">Today</button>
+        </div>
+        <div class="output">
+          <div class="primary" id="greg-out-am">—</div>
+          <div class="secondary" id="greg-out-en">—</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Ethiopian → Gregorian</h2>
+        <div class="row">
+          <div>
+            <label for="eth-year">Year</label>
+            <input id="eth-year" type="number" min="1" max="9999" style="width: 100%" />
+          </div>
+          <div style="flex: 1.5">
+            <label for="eth-month">Month</label>
+            <select id="eth-month" style="width: 100%"></select>
+          </div>
+          <div>
+            <label for="eth-day">Day</label>
+            <input id="eth-day" type="number" min="1" max="30" style="width: 100%" />
+          </div>
+        </div>
+        <div class="output">
+          <div class="primary" id="eth-out-greg">—</div>
+          <div class="secondary" id="eth-out-meta">—</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="row" style="align-items: center; justify-content: space-between;">
+        <h2 style="margin: 0;">Ethiopian Holidays <span id="leap-badge" class="badge"></span></h2>
+        <div style="flex: 0 0 130px;">
+          <input id="holiday-year" type="number" min="1" max="9999" style="width: 100%" aria-label="Ethiopian Year for Holidays" />
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Holiday</th>
+            <th>Amharic</th>
+            <th>Ethiopian Date</th>
+            <th>Gregorian Date</th>
+          </tr>
+        </thead>
+        <tbody id="holiday-rows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      daysInMonth,
+      formatDate,
+      fromGregorian,
+      holidays,
+      isLeapYear,
+      monthName,
+      toGregorian,
+    } from "./dist/index.js";
+
+    const gregInput = document.getElementById("greg-input");
+    const todayBtn = document.getElementById("today-btn");
+    const gregOutAm = document.getElementById("greg-out-am");
+    const gregOutEn = document.getElementById("greg-out-en");
+
+    const ethYear = document.getElementById("eth-year");
+    const ethMonth = document.getElementById("eth-month");
+    const ethDay = document.getElementById("eth-day");
+    const ethOutGreg = document.getElementById("eth-out-greg");
+    const ethOutMeta = document.getElementById("eth-out-meta");
+
+    const holidayYear = document.getElementById("holiday-year");
+    const holidayRows = document.getElementById("holiday-rows");
+    const leapBadge = document.getElementById("leap-badge");
+
+    for (let m = 1; m <= 13; m++) {
+      const opt = document.createElement("option");
+      opt.value = String(m);
+      opt.textContent = `${m}. ${monthName(m, "en")} (${monthName(m, "am")})`;
+      ethMonth.appendChild(opt);
+    }
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function updateFromGreg() {
+      if (!gregInput.value) return;
+      const [y, m, d] = gregInput.value.split("-").map(Number);
+      const eth = fromGregorian(y, m, d);
+      gregOutAm.textContent = formatDate(eth, "am");
+      gregOutEn.textContent = `${formatDate(eth, "en")} · Pagume has ${daysInMonth(eth.year, 13)} days`;
+    }
+
+    function updateFromEth() {
+      const y = Number(ethYear.value) || 2017;
+      const m = Number(ethMonth.value) || 1;
+      const maxD = daysInMonth(y, m);
+      ethDay.max = String(maxD);
+      let d = Number(ethDay.value) || 1;
+      if (d > maxD) {
+        d = maxD;
+        ethDay.value = String(d);
+      }
+      if (d < 1) {
+        d = 1;
+        ethDay.value = "1";
+      }
+      const g = toGregorian({ year: y, month: m, day: d });
+      const dateObj = new Date(Date.UTC(g.year, g.month - 1, g.day));
+      ethOutGreg.textContent = dateObj.toLocaleDateString("en-US", {
+        weekday: "short",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC",
+      });
+      ethOutMeta.textContent = `${g.year}-${pad(g.month)}-${pad(g.day)} · ${isLeapYear(y) ? "Ethiopian leap year" : "Regular year"}`;
+    }
+
+    function updateHolidays() {
+      const y = Number(holidayYear.value) || 2017;
+      leapBadge.textContent = isLeapYear(y) ? "Leap year (Pagume 6)" : "Regular year (Pagume 5)";
+      const list = holidays(y);
+      holidayRows.replaceChildren(...list.map((h) => {
+        const g = toGregorian(h.date);
+        const dateObj = new Date(Date.UTC(g.year, g.month - 1, g.day));
+        const gStr = dateObj.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        });
+
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        tdName.textContent = h.name;
+        if (h.estimated) {
+          const badge = document.createElement("span");
+          badge.className = "badge";
+          badge.title = "Lunar date — may vary ±1–2 days by moon sighting";
+          badge.textContent = "est.";
+          tdName.appendChild(badge);
+        }
+
+        const tdAm = document.createElement("td");
+        tdAm.textContent = h.nameAm;
+
+        const tdEth = document.createElement("td");
+        tdEth.textContent = formatDate(h.date, "en");
+
+        const tdGreg = document.createElement("td");
+        tdGreg.textContent = gStr;
+
+        tr.append(tdName, tdAm, tdEth, tdGreg);
+        return tr;
+      }));
+    }
+
+    function setToday() {
+      const now = new Date();
+      gregInput.value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const eth = fromGregorian(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      ethYear.value = String(eth.year);
+      ethMonth.value = String(eth.month);
+      ethDay.value = String(eth.day);
+      holidayYear.value = String(eth.year);
+      updateFromGreg();
+      updateFromEth();
+      updateHolidays();
+    }
+
+    gregInput.addEventListener("input", updateFromGreg);
+    todayBtn.addEventListener("click", setToday);
+    ethYear.addEventListener("input", updateFromEth);
+    ethMonth.addEventListener("change", updateFromEth);
+    ethDay.addEventListener("input", updateFromEth);
+    holidayYear.addEventListener("input", updateHolidays);
+
+    setToday();
+  </script>
+</body>
+</html>
