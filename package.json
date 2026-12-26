@@ -8,7 +8,8 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
   "files": [
@@ -16,9 +17,32 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test test/ethcal.test.ts"
+    "test": "node --test test/ethcal.test.ts",
+    "prepublishOnly": "npm run build && npm test"
   },
+  "keywords": [
+    "ethiopian-calendar",
+    "ethiopia",
+    "calendar",
+    "gregorian",
+    "hijri",
+    "holidays",
+    "fasika",
+    "amharic",
+    "zero-dependency",
+    "typescript"
+  ],
+  "author": "Yohannes Mesfin (https://github.com/Johnmesfn)",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Johnmesfn/ethcal-ts.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Johnmesfn/ethcal-ts/issues"
+  },
+  "homepage": "https://github.com/Johnmesfn/ethcal-ts#readme",
+  "sideEffects": false,
   "devDependencies": {
     "typescript": "^7.1.2"
   }
